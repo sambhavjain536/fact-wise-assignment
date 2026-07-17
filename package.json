@@ -1,5 +1,6 @@
 {
   "name": "my-react-assignment",
+  "homepage": "https://sambhavjain536.github.io/fact-wise-assignment",
   "version": "0.1.0",
   "private": true,
   "dependencies": {
