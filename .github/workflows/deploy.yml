@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+      - 'dev/**'
+      - 'qa/**'
+      - 'uat/**'
 
 permissions:
   contents: read
@@ -13,34 +16,51 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-
+    env:
+      BRANCH_NAME: ${{ github.ref_name }}
     steps:
-      # 1. Check out the repository code.
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Set up Node.js for the React app.
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
 
-      # 3. Install project dependencies.
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      # 4. Build the production bundle.
       - name: Build project
         run: npm run build
 
-      # 5. Upload the build output for deployment.
+      - name: Determine environment target
+        id: envtarget
+        run: |
+          if [[ "$BRANCH_NAME" == main ]]; then
+            echo "target=prod" >> "$GITHUB_OUTPUT"
+          elif [[ "$BRANCH_NAME" == dev/* ]]; then
+            echo "target=dev" >> "$GITHUB_OUTPUT"
+          elif [[ "$BRANCH_NAME" == qa/* ]]; then
+            echo "target=qa" >> "$GITHUB_OUTPUT"
+          elif [[ "$BRANCH_NAME" == uat/* ]]; then
+            echo "target=uat" >> "$GITHUB_OUTPUT"
+          else
+            echo "target=preview" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare environment deployment folder
+        run: |
+          mkdir -p deploy-output
+          cp -R build/. deploy-output/
+          mkdir -p "deploy-output/${{ steps.envtarget.outputs.target }}"
+          cp -R build/. "deploy-output/${{ steps.envtarget.outputs.target }}/"
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./build
+          path: ./deploy-output
 
-      # 6. Deploy the built site to GitHub Pages.
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
