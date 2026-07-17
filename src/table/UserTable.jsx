@@ -43,8 +43,8 @@ export default function UserTable() {
 
   // IntersectionObserver for incremental loading within current page
   useEffect(() => {
-    if (!sentinelRef.current) return;
-    
+    if (!sentinelRef.current || typeof IntersectionObserver === 'undefined') return;
+
     const onIntersect = entries => {
       entries.forEach(ent => {
         if (ent.isIntersecting && visibleCount < data.length) {
@@ -57,11 +57,11 @@ export default function UserTable() {
         }
       });
     };
-    
+
     const throttled = throttle(onIntersect, INTERSECTION_THROTTLE);
     const obs = new IntersectionObserver(throttled, { root: null, threshold: 0.1 });
     obs.observe(sentinelRef.current);
-    
+
     return () => {
       obs.disconnect();
       throttled.cancel && throttled.cancel();
