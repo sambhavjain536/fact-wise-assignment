@@ -7,6 +7,19 @@ on:
       - 'dev/**'
       - 'qa/**'
       - 'uat/**'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy'
+        required: true
+        default: 'preview'
+        type: choice
+        options:
+          - prod
+          - dev
+          - qa
+          - uat
+          - preview
 
 permissions:
   contents: read
@@ -37,7 +50,9 @@ jobs:
       - name: Determine environment target
         id: envtarget
         run: |
-          if [[ "$BRANCH_NAME" == main ]]; then
+          if [[ -n "${{ github.event.inputs.environment }}" ]]; then
+            echo "target=${{ github.event.inputs.environment }}" >> "$GITHUB_OUTPUT"
+          elif [[ "$BRANCH_NAME" == main ]]; then
             echo "target=prod" >> "$GITHUB_OUTPUT"
           elif [[ "$BRANCH_NAME" == dev/* ]]; then
             echo "target=dev" >> "$GITHUB_OUTPUT"
